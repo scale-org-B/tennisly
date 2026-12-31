@@ -1,0 +1,323 @@
+# Tennisly Phase 8 — Render Blueprint (Vercel hosts the web app separately).
+# Docs: docs/deploy.md
+#
+# Postgres is external (Neon). Private Render services are paid, so backends
+# stay free "web" services but require GATEWAY_INTERNAL_TOKEN. Only api-gateway
+# is the advertised public origin (api.tennisly.tv later).
+#
+# Create databases tennisly_tennis_data, tennisly_matches, tennisly_auth,
+# tennisly_users, tennisly_notifications, tennisly_analytics, and tennisly_replay
+# in Neon before first deploy — Flyway migrates schemas, it does not create databases.
+
+services:
+  - type: redis
+    name: tennisly-redis
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
+
+  - type: web
+    name: api-gateway
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: TENNISLY_SERVICE
+        value: api-gateway
+      - key: EUREKA_CLIENT_ENABLED
+        value: "false"
+      - key: CONFIG_SERVER_ENABLED
+        value: "false"
+      - key: GATEWAY_DISCOVERY_LOCATOR_ENABLED
+        value: "false"
+      - key: GATEWAY_INTERNAL_TOKEN
+        sync: false
+      - key: TENNIS_DATA_SERVICE_URI
+        sync: false
+      - key: MATCH_SERVICE_URI
+        sync: false
+      - key: MATCH_SERVICE_WS_URI
+        sync: false
+      - key: REDIS_HOST
+        fromService:
+          name: tennisly-redis
+          type: redis
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          name: tennisly-redis
+          type: redis
+          property: port
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://tennisly.tv,https://www.tennisly.tv
+      - key: CLERK_JWKS_URI
+        sync: false
+      - key: CLERK_ISSUER_URI
+        sync: false
+      - key: RATE_LIMIT_FAIL_OPEN
+        value: "true"
+      - key: AUTH_SERVICE_URI
+        sync: false
+      - key: USER_SERVICE_URI
+        sync: false
+      - key: USER_SERVICE_ROUTE_URI
+        sync: false
+      - key: NOTIFICATION_SERVICE_URI
+        sync: false
+      - key: ANALYTICS_SERVICE_URI
+        sync: false
+      - key: REPLAY_SERVICE_URI
+        sync: false
+
+  - type: web
+    name: tennis-data-service
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: TENNISLY_SERVICE
+        value: tennis-data-service
+      - key: EUREKA_CLIENT_ENABLED
+        value: "false"
+      - key: CONFIG_SERVER_ENABLED
+        value: "false"
+      - key: MANAGEMENT_HEALTH_KAFKA_ENABLED
+        value: "false"
+      - key: TENNISLY_KAFKA_ENABLED
+        value: "false"
+      # Seed after health is green via make verify-deploy SEED=true — BallDontLie
+      # rate limits make on-boot sync hang the free-tier deploy for many minutes.
+      - key: TENNIS_DATA_SEED_ON_STARTUP
+        value: "false"
+      - key: SPRING_AUTOCONFIGURE_EXCLUDE
+        value: org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+      - key: GATEWAY_INTERNAL_TOKEN
+        sync: false
+      - key: POSTGRES_HOST
+        sync: false
+      - key: POSTGRES_PORT
+        value: "5432"
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
+      - key: POSTGRES_DB_TENNIS_DATA
+        value: tennisly_tennis_data
+      - key: POSTGRES_URL_PARAMS
+        value: "?sslmode=require"
+      - key: POSTGRES_POOL_MAX
+        value: "5"
+      - key: REDIS_HOST
+        fromService:
+          name: tennisly-redis
+          type: redis
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          name: tennisly-redis
+          type: redis
+          property: port
+      - key: TENNIS_BALLDONTLIE_API_KEY
+        sync: false
+      - key: TENNIS_LIVETENNIS_API_KEY
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: localhost:9092
+
+  - type: web
+    name: match-service
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: TENNISLY_SERVICE
+        value: match-service
+      - key: EUREKA_CLIENT_ENABLED
+        value: "false"
+      - key: CONFIG_SERVER_ENABLED
+        value: "false"
+      - key: MANAGEMENT_HEALTH_KAFKA_ENABLED
+        value: "false"
+      - key: TENNISLY_KAFKA_ENABLED
+        value: "false"
+      - key: SPRING_AUTOCONFIGURE_EXCLUDE
+        value: org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+      - key: MATCH_INGEST_ENABLED
+        value: "true"
+      - key: GATEWAY_INTERNAL_TOKEN
+        sync: false
+      - key: POSTGRES_HOST
+        sync: false
+      - key: POSTGRES_PORT
+        value: "5432"
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
+      - key: POSTGRES_DB_MATCHES
+        value: tennisly_matches
+      - key: POSTGRES_URL_PARAMS
+        value: "?sslmode=require"
+      - key: POSTGRES_POOL_MAX
+        value: "5"
+      - key: REDIS_HOST
+        fromService:
+          name: tennisly-redis
+          type: redis
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          name: tennisly-redis
+          type: redis
+          property: port
+      - key: TENNIS_DATA_SERVICE_URI
+        sync: false
+      - key: NOTIFICATION_SERVICE_URI
+        sync: false
+      - key: ANALYTICS_SERVICE_URI
+        sync: false
+      - key: REPLAY_SERVICE_URI
+        sync: false
+      - key: MATCH_SERVICE_WS_ALLOWED_ORIGINS
+        value: https://tennisly.tv,https://www.tennisly.tv,http://localhost:3000
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: localhost:9092
+
+  - type: web
+    name: auth-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: TENNISLY_SERVICE
+        value: auth-service
+      - key: EUREKA_CLIENT_ENABLED
+        value: "false"
+      - key: CONFIG_SERVER_ENABLED
+        value: "false"
+      - key: MANAGEMENT_HEALTH_KAFKA_ENABLED
+        value: "false"
+      - key: TENNISLY_KAFKA_ENABLED
+        value: "false"
+      - key: SPRING_AUTOCONFIGURE_EXCLUDE
+        value: org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+      - key: GATEWAY_INTERNAL_TOKEN
+        sync: false
+      - key: USER_SERVICE_URI
+        sync: false
+      - key: CLERK_WEBHOOK_SECRET
+        sync: false
+      - key: POSTGRES_HOST
+        sync: false
+      - key: POSTGRES_PORT
+        value: "5432"
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
+      - key: POSTGRES_DB_AUTH
+        value: tennisly_auth
+      - key: POSTGRES_URL_PARAMS
+        value: "?sslmode=require"
+      - key: POSTGRES_POOL_MAX
+        value: "5"
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: localhost:9092
+
+  - type: web
+    name: user-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: TENNISLY_SERVICE
+        value: user-service
+      - key: EUREKA_CLIENT_ENABLED
+        value: "false"
+      - key: CONFIG_SERVER_ENABLED
+        value: "false"
+      - key: MANAGEMENT_HEALTH_KAFKA_ENABLED
+        value: "false"
+      - key: TENNISLY_KAFKA_ENABLED
+        value: "false"
+      - key: SPRING_AUTOCONFIGURE_EXCLUDE
+        value: org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+      - key: GATEWAY_INTERNAL_TOKEN
+        sync: false
+      - key: WEBHOOK_ENCRYPTION_KEY
+        sync: false
+      - key: WEBHOOK_ALLOW_PRIVATE_TARGETS
+        value: "false"
+      - key: NOTIFICATION_SERVICE_URI
+        sync: false
+      - key: POSTGRES_HOST
+        sync: false
+      - key: POSTGRES_PORT
+        value: "5432"
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
+      - key: POSTGRES_DB_USERS
+        value: tennisly_users
+      - key: POSTGRES_URL_PARAMS
+        value: "?sslmode=require"
+      - key: POSTGRES_POOL_MAX
+        value: "5"
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: localhost:9092
+
+  - type: web
+    name: notification-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: TENNISLY_SERVICE
+        value: notification-service
+      - key: EUREKA_CLIENT_ENABLED
+        value: "false"
+      - key: CONFIG_SERVER_ENABLED
+        value: "false"
+      - key: MANAGEMENT_HEALTH_KAFKA_ENABLED
+        value: "false"
+      - key: TENNISLY_KAFKA_ENABLED
+        value: "false"
+      - key: SPRING_AUTOCONFIGURE_EXCLUDE
+        value: org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+      - key: GATEWAY_INTERNAL_TOKEN
+        sync: false
+      - key: NOTIFICATION_USER_SERVICE_URI
+        sync: false
+      - key: NOTIFICATION_EMAIL_PROVIDER
+        value: logging
+      - key: NOTIFICATION_PUSH_PROVIDER
+        value: logging
+      - key: POSTGRES_HOST
+        sync: false
+      - key: POSTGRES_PORT
+        value: "5432"
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
+      - key: POSTGRES_DB_NOTIFICATIONS
+        value: tennisly_notifications
+      - key: POSTGRES_URL_PARAMS
+        value: "?sslmode=require"
+      - key: POSTGRES_POOL_MAX
+        value: "5"
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: localhost:9092

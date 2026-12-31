@@ -1,0 +1,189 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --chrome: 0 0% 12%;
+    --chrome-foreground: 0 0% 100%;
+    --ticker: 0 0% 7%;
+    --ticker-foreground: 0 0% 100%;
+    --live: 351 80% 48%;
+    --court-green: 150 100% 20%;
+    --court-glow: 150 48% 58%;
+    --surface-muted: 36 18% 94%;
+    --hairline: 30 10% 86%;
+    --inverse-deep: 0 0% 10%;
+    --chrome-sticky: calc(var(--ticker-height) + var(--nav-height) + 3px + 2.5rem);
+
+    --background: 0 0% 100%;
+    --foreground: 200 15% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 200 15% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 200 15% 8%;
+    --primary: 150 100% 20%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 12%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 36 18% 94%;
+    --muted-foreground: 200 6% 45%;
+    --accent: 150 100% 20%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 356 77% 49%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 210 14% 89%;
+    --input: 210 14% 89%;
+    --ring: 150 100% 20%;
+    --radius: 0.125rem;
+
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-md: 1.125rem;
+    --text-lg: 1.5rem;
+    --text-xl: 2rem;
+    --text-2xl: 2.625rem;
+    --text-hero: 2.625rem;
+    --nav-height: 2.75rem;
+    --header-height: 4.375rem;
+    --ticker-height: 4.0625rem;
+  }
+
+  .dark {
+    --chrome: 0 0% 10%;
+    --chrome-foreground: 0 0% 100%;
+    --ticker: 0 0% 7%;
+    --ticker-foreground: 0 0% 100%;
+    --live: 351 80% 48%;
+    --court-green: 150 100% 20%;
+    --court-glow: 150 48% 58%;
+    --surface-muted: 36 10% 16%;
+    --hairline: 30 8% 22%;
+    --inverse-deep: 0 0% 8%;
+    --chrome-sticky: calc(var(--ticker-height) + var(--nav-height) + 3px + 2.5rem);
+
+    --background: 152 30% 8%;
+    --foreground: 60 10% 93%;
+    --card: 152 28% 11%;
+    --card-foreground: 60 10% 93%;
+    --popover: 152 28% 11%;
+    --popover-foreground: 60 10% 93%;
+    --primary: 152 60% 40%;
+    --primary-foreground: 152 30% 8%;
+    --secondary: 0 0% 16%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 36 10% 16%;
+    --muted-foreground: 40 8% 70%;
+    --accent: 150 48% 42%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 63% 50%;
+    --destructive-foreground: 60 10% 93%;
+    --border: 152 20% 18%;
+    --input: 152 20% 18%;
+    --ring: 150 48% 42%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-base;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role="menuitem"]:focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.transport-range {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  height: 3px;
+  border-radius: 0;
+  cursor: pointer;
+}
+.transport-range::-webkit-slider-runnable-track {
+  height: 3px;
+  background: transparent;
+}
+.transport-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 11px;
+  width: 11px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+}
+.transport-range::-moz-range-track {
+  height: 3px;
+  background: transparent;
+}
+.transport-range::-moz-range-thumb {
+  height: 11px;
+  width: 11px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+}
+
+@keyframes call-stamp-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+.call-stamp-pop {
+  animation: call-stamp-pop 1.4s ease-out forwards;
+}
+
+@media print {
+  .analytics-print-hide {
+    display: none !important;
+  }
+  .analytics-print-root {
+    break-inside: avoid;
+  }
+  nav[aria-label="Section"],
+  header,
+  footer {
+    display: none !important;
+  }
+}
